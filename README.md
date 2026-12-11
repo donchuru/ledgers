@@ -1,47 +1,69 @@
 # Ledgers
-Ledgers is a journaling TUI application for Mac and Windows.\
-*N.B. I do not update the Windows distribution frequently so it might be a little outdated*
 
-P.S. *"ledgers" === "journals"*. I may use them interchangeably
+Plain-text journals you write and search from the terminal, on macOS.
 
-## How to Use (Mac)
-1. Download `mac_dist` from the `ledgers_mac` folder.  
-2. Add it to your PATH environment variable by adding `export PATH="/your/folder/path:$PATH"` to your `.zshrc` file.
+![Searching journals, editing one in vim, and starting a new one](demo/demo.gif)
 
-### Set up config details
-Run `ledgers-config` to add config details like your name and the path to the directory where you'd like to keep your journals.
+Each journal is a `.txt` file in a folder you choose, with a short header for its title, creation date and tags. `ledgers` lists them; type a few letters to fuzzy-search titles and tags, then press enter to write in your own editor.
 
-### Commands
-Running `ledgers` shows you a list of your journal so far with details like the date it was last modified and the tags for each journal.
+*"ledgers" === "journals". I may use them interchangeably.*
 
-![ScreenRecording2025-02-03at7 11 01PM-ezgif com-video-to-gif-converter](https://github.com/user-attachments/assets/57010e18-83ee-4aa4-9939-1c2938339314)
+## Install
 
-`ledgers -m` shows a list of your journals (and corresponding details), sorted by date of last modification.
+With [Homebrew](https://brew.sh):
 
-Start typing to search: the list narrows as you type to journals whose title or tags fuzzy-match your search, best match first (e.g. `gbw` finds "on going back to work").
-Use ↑/↓ to move, `enter` to open the selected journal in TextEdit, `tab` to open it in Chrome (see below), `esc` to clear the search (or quit if it's already empty), and `ctrl+c` to quit.
+```sh
+brew install donchuru/tap/ledgers
+```
 
-`ledger newDoc` creates a journal titled "newDoc"
+Or with Go 1.24 or later:
 
-`ledger newDoc -t random` creates a journal titled "newDoc" with the "random" tag.
-To add multiple tags, separate them with spaces e.g. `ledger newDoc -t random insight`. Quote multi-word tags e.g. `ledger newDoc -t "dream interpretations" insight`.
-Running `ledger` on an existing journal adds a new dated entry, and any `-t` tags are added to its header.
+```sh
+go install github.com/donchuru/ledgers/ledgers_mac/ledgers@latest
+```
 
-### Writing in the browser
-Add `-web` to write in a Chrome window instead of TextEdit, e.g. `ledger newDoc -web` or `ledger newDoc -t random -web`.
+Then set your name and the folder your journals live in:
+
+```sh
+ledgers config
+```
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `ledgers` | Browse and search your journals, A to Z |
+| `ledgers -m` | Same, most recently modified first |
+| `ledgers write <title>` | Add a dated entry to a journal, creating it if needed |
+| `ledgers write` | Same, for a journal named after today's date |
+| `ledgers write <title> -t <tag> ...` | Also tag it (put `-t` last) |
+| `ledgers write <title> -web` | Write in a Chrome window instead of your editor |
+| `ledgers --help` | List these commands |
+
+In the list, start typing to search: `gbw` finds "on going back to work", best match first. Use ↑/↓ to move, `enter` to open the journal in your editor, `tab` to open it in Chrome, `esc` to clear the search (or quit if it's already empty) and `ctrl+c` to quit.
+
+Quote titles and tags that have spaces, e.g. `ledgers write "dream log" -t "dream interpretations" sleep`.
+
+Journals open in `$VISUAL` or `$EDITOR`. A terminal editor like vim takes over the terminal and hands it back to the list when you quit. With neither variable set, journals open in TextEdit.
+
+## Writing in the browser
+
+Add `-web` to write in a Chrome window instead, e.g. `ledgers write newDoc -web`.
 The page is plain and quiet, styled like [donchuru.github.io](https://donchuru.github.io/): the title, the date and tags, then the journal itself with your cursor at the end.
 
 - Everything you type autosaves a second after you pause, and `⌘S` saves right away. The note in the bottom-right corner says `saved`, or `not saved — retrying` in red if something's wrong.
 - Edit the tags under the title (comma-separated) and they're saved to the header.
-- The journal is still a plain text file, so it opens in TextEdit and shows up in `ledgers` like any other.
+- The journal is still a plain text file, so it opens in your editor and shows up in `ledgers` like any other.
 - The terminal is free as soon as Chrome opens. A small local server runs in the background while the window is open, then exits a few seconds after you close it.
 
 To open an existing journal in the browser without adding a new entry, select it in `ledgers` and press `tab`.
 
-<img width="1467" height="956" alt="image" src="https://github.com/user-attachments/assets/5797ab11-04f6-4661-b58c-79cf91802872" />
+<img width="1467" height="956" alt="A journal open in the browser editor" src="https://github.com/user-attachments/assets/5797ab11-04f6-4661-b58c-79cf91802872" />
 
-### Journal format
+## Journal format
+
 Every journal starts with a header:
+
 ```
 ----------------------------------------------------
 Title:   newDoc
@@ -49,17 +71,25 @@ Created: 2024-09-09
 Tags:    random, dream interpretations
 ----------------------------------------------------
 ```
+
 You can edit the header by hand (e.g. to add tags). Keep tags comma-separated.
 
 Journals created before headers existed can be converted once (back up your journals folder first):
-```
+
+```sh
 go run ./ledgers_mac/migrate_headers /path/to/your/journals
 ```
 
+## Development
 
-# When Developing
-After developing, run `make build` from the root folder to replace binaries in `mac_dist`.
-It links `ledger` and `ledgers` with the system linker (needs Xcode's command line tools), because recent macOS won't launch them otherwise. For the same reason, run their tests with `go test -ldflags=-linkmode=external ./...`.
-This will automatically update the binaries running on my machine since my PATH points to a symlink of this directory.  
+```sh
+make build            # builds ledgers_mac/mac_dist/ledgers
+go test ./...
+vhs demo/demo.tape    # re-records the demo GIF from the sample journals in demo/
+```
 
-Test as needed.
+`ledgers_windows/` holds an older Windows version that isn't maintained.
+
+## License
+
+[MIT](LICENSE)

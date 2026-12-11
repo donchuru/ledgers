@@ -12,10 +12,10 @@ func TestWebFlagAnywhere(t *testing.T) {
 		wantFilename  string
 		wantTags      []string
 	}{
-		{[]string{"ledger", "new Doc"}, false, "new Doc.txt", nil},
-		{[]string{"ledger", "new Doc", "-web"}, true, "new Doc.txt", nil},
-		{[]string{"ledger", "new Doc", "-web", "-t", "life", "dreams"}, true, "new Doc.txt", []string{"life", "dreams"}},
-		{[]string{"ledger", "new Doc", "-t", "life", "dreams", "-web"}, true, "new Doc.txt", []string{"life", "dreams"}},
+		{[]string{"new Doc"}, false, "new Doc.txt", nil},
+		{[]string{"new Doc", "-web"}, true, "new Doc.txt", nil},
+		{[]string{"new Doc", "-web", "-t", "life", "dreams"}, true, "new Doc.txt", []string{"life", "dreams"}},
+		{[]string{"new Doc", "-t", "life", "dreams", "-web"}, true, "new Doc.txt", []string{"life", "dreams"}},
 	}
 	for _, tt := range tests {
 		args, inBrowser := removeFlag(tt.args, "-web")
@@ -29,9 +29,17 @@ func TestWebFlagAnywhere(t *testing.T) {
 }
 
 func TestWebFlagAloneUsesTodaysDate(t *testing.T) {
-	args, inBrowser := removeFlag([]string{"ledger", "-web"}, "-web")
+	args, inBrowser := removeFlag([]string{"-web"}, "-web")
 
 	if entry := createLedgerEntry(args); !inBrowser || entry.filename == "-web.txt" {
 		t.Errorf("got (%v, %q), want a dated journal opened in the browser", inBrowser, entry.filename)
+	}
+}
+
+func TestTagsWithoutTitleUseTodaysDate(t *testing.T) {
+	entry := createLedgerEntry([]string{"-t", "random"})
+
+	if entry.filename == "-t.txt" || !slices.Equal(entry.tags, []string{"random"}) {
+		t.Errorf("got (%q, %q), want a dated journal tagged random", entry.filename, entry.tags)
 	}
 }

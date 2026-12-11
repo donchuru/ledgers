@@ -3,3 +3,5 @@ test-programs/
 dist/
 limitations.txt
 .DS_Store
+ledgers_mac/mac_dist/
+ledgers_mac/ledgers/ledgers

@@ -4,12 +4,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
-	"strings"
-	"sort"
-	"time"
-	"bufio"
 	"path/filepath"
+	"sort"
+	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/table"
@@ -78,7 +76,16 @@ func newModel(journals []FileDetail) model {
 
 func (m model) Init() tea.Cmd { return textinput.Blink }
 
+// editorClosedMsg arrives when $VISUAL or $EDITOR exits and gives the terminal back
+type editorClosedMsg struct{ err error }
+
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if msg, ok := msg.(editorClosedMsg); ok {
+		if msg.err != nil {
+			return m, tea.Printf("Error: %s", msg.err)
+		}
+		return m, nil
+	}
 	if msg, ok := msg.(tea.KeyMsg); ok {
 		switch msg.String() {
 		case "ctrl+c":
@@ -95,17 +102,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if row == nil { // nothing matches the search
 				return m, nil
 			}
-			exepath := "/usr/bin/open"
-			file := fmt.Sprintf(location + "/%s", row[1])
-			cmd := exec.Command(exepath, "-a", "TextEdit", file)
-			err := cmd.Start() // Non-blocking program run
-			if err != nil {
-				fmt.Printf("Error: %s\n", err)
-				return m, nil
+			cmd, custom := editorCommand(filepath.Join(location, row[1]))
+			if custom { // hand it the terminal until it exits
+				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return editorClosedMsg{err} })
 			}
-			return m, tea.Batch(
-				tea.Printf("Opening up '%s' in TextEdit...", row[1]),
-			)
+			if err := cmd.Start(); err != nil {
+				return m, tea.Printf("Error: %s", err)
+			}
+			return m, tea.Printf("Opening up '%s' in TextEdit...", row[1])
 		case "tab":
 			row := m.table.SelectedRow()
 			if row == nil {
@@ -146,67 +150,63 @@ type FileDetail struct {
 	Tags         string
 }
 
-// error checker
-func check(e error) {
-	if e != nil {
-		panic(e)
+const usage = `Ledgers: plain-text journals you write and search from the terminal.
+
+Usage:
+  ledgers                  browse and fuzzy-search your journals
+  ledgers -m               same, most recently modified first
+  ledgers write [title]    add a dated entry, creating the journal if needed
+      -t tag ...           tag it (put -t last; quote multi-word tags)
+      -web                 write in a Chrome window
+  ledgers config           set your name and journals folder
+
+With no title, write uses today's date. Journals open in $VISUAL or
+$EDITOR if set, otherwise TextEdit.
+`
+
+func main() {
+	web.ServeIfRequested()
+
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
 	}
 }
 
-func main() {
-	/* take in command line arguments
-	User inputs:
-		ledgers -> gives alphabetically sorted table view list of all journals
-		ledgers -m -> gives table sorted in order descending order of date
-	*/
-	web.ServeIfRequested()
-
-	// Resolve the home directory
-	homeDir, err := os.UserHomeDir()
-	check(err)
-
-	// Define the configuration file path
-	configFilePath := filepath.Join(homeDir, ".ledgers_config", "init.txt")
-
-	f, _ := os.Open(configFilePath)
-	scanner := bufio.NewScanner(f)
-	scanner.Scan()
-	scanner.Scan()
-	location = scanner.Text()
-
-	entries, _ := os.ReadDir(location)
-	// var items []list.Item
-	// for _, e := range entries {
-	// 	items = append(items, item(e.Name()))
-	// }
-
-	// fmt.Println(entries)
-
-	var fileDetails []FileDetail
-	for _, e := range entries {
-		if !e.IsDir() {
-			info, err := e.Info()
-			if err != nil {
-				fmt.Printf("Error getting info for file %s: %s\n", e.Name(), err)
-				continue
-			}
-			// fmt.Println(e.Name())
-
-			tags := extractTags(e.Name(), location + "//")
-			fileDetails = append(fileDetails, FileDetail{
-				Name:         e.Name(),
-				LastModified: info.ModTime().Format("2006-01-02"),
-				Tags:         tags,
-			})
-		}
+func run(args []string) error {
+	cmd := ""
+	if len(args) > 0 {
+		cmd = args[0]
+	}
+	switch cmd {
+	case "-h", "--help", "help":
+		fmt.Print(usage)
+		return nil
+	case "config":
+		return configure(os.Stdin)
+	case "", "-m", "write":
+	default:
+		return fmt.Errorf("unknown command %q\n\n%s", cmd, usage)
 	}
 
-	// fmt.Println(fileDetails)
+	var err error
+	if location, err = journalsDir(); err != nil {
+		return err
+	}
+	if cmd == "write" {
+		return write(args[1:])
+	}
+	return browse(cmd == "-m")
+}
 
-	if len(os.Args) == 1 { // sorted by alphabetical order
-		
-	} else if len(os.Args) == 2 && os.Args[1] == "-m" {
-		// Sort by date
+// browse lists every journal, alphabetically or most recently modified first
+func browse(byModified bool) error {
+	fileDetails, err := loadJournals(location)
+	if err != nil {
+		return err
+	}
+
+	if byModified {
 		sort.Slice(fileDetails[:], func(i, j int) bool {
 			ti, _ := time.Parse("2006-01-02", fileDetails[i].LastModified)
 			tj, _ := time.Parse("2006-01-02", fileDetails[j].LastModified)
@@ -214,15 +214,37 @@ func main() {
 		})
 	}
 
-	m := newModel(fileDetails)
-	if _, err := tea.NewProgram(m).Run(); err != nil {
-		fmt.Println("Error running program:", err)
-		os.Exit(1)
-	}
+	_, err = tea.NewProgram(newModel(fileDetails)).Run()
+	return err
 }
 
-
 // helper functions
+
+// loadJournals reads the journals in dir, skipping folders and hidden files like .DS_Store
+func loadJournals(dir string) ([]FileDetail, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	var journals []FileDetail
+	for _, e := range entries {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			fmt.Printf("Error getting info for file %s: %s\n", e.Name(), err)
+			continue
+		}
+		journals = append(journals, FileDetail{
+			Name:         e.Name(),
+			LastModified: info.ModTime().Format("2006-01-02"),
+			Tags:         extractTags(e.Name(), dir+"//"),
+		})
+	}
+	return journals, nil
+}
 
 func toRows(journals []FileDetail) []table.Row {
 	rows := make([]table.Row, 0, len(journals))
@@ -262,7 +284,7 @@ func filterJournals(journals []FileDetail, query string) []FileDetail {
 // extractTags returns the journal's tags comma-separated, or "" if it has none
 func extractTags(filename string, location_appendage string) string {
 	// logic for extracting tags from the file itself
-	fileIO, err := os.OpenFile(location_appendage + filename, os.O_RDONLY, 0600)
+	fileIO, err := os.OpenFile(location_appendage+filename, os.O_RDONLY, 0600)
 	if err != nil {
 		panic(err)
 	}
