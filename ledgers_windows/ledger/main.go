@@ -124,7 +124,7 @@ func main() {
 	fmt.Println("Don't forget to save (Ctrl + S)")
 	// open the file in Notepad
 	notepad_path := "C:\\Windows\\system32\\notepad.exe"
-	file := fmt.Sprintf(location + "\\" + filename)
+	file := location + "\\" + filename
 	// fmt.Println("filename:", filename)
 	// fmt.Println("filepath:", file)
 	cmd := exec.Command(notepad_path, file)
