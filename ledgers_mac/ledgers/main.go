@@ -195,27 +195,9 @@ func run(args []string) error {
 
 // browse lists every journal, alphabetically or most recently modified first
 func browse(byModified bool) error {
-	entries, err := os.ReadDir(location)
+	fileDetails, err := loadJournals(location)
 	if err != nil {
 		return err
-	}
-
-	var fileDetails []FileDetail
-	for _, e := range entries {
-		if !e.IsDir() {
-			info, err := e.Info()
-			if err != nil {
-				fmt.Printf("Error getting info for file %s: %s\n", e.Name(), err)
-				continue
-			}
-
-			tags := extractTags(e.Name(), location+"//")
-			fileDetails = append(fileDetails, FileDetail{
-				Name:         e.Name(),
-				LastModified: info.ModTime().Format("2006-01-02"),
-				Tags:         tags,
-			})
-		}
 	}
 
 	if byModified {
@@ -231,6 +213,32 @@ func browse(byModified bool) error {
 }
 
 // helper functions
+
+// loadJournals reads the journals in dir, skipping folders and hidden files like .DS_Store
+func loadJournals(dir string) ([]FileDetail, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	var journals []FileDetail
+	for _, e := range entries {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			fmt.Printf("Error getting info for file %s: %s\n", e.Name(), err)
+			continue
+		}
+		journals = append(journals, FileDetail{
+			Name:         e.Name(),
+			LastModified: info.ModTime().Format("2006-01-02"),
+			Tags:         extractTags(e.Name(), dir+"//"),
+		})
+	}
+	return journals, nil
+}
 
 func toRows(journals []FileDetail) []table.Row {
 	rows := make([]table.Row, 0, len(journals))

@@ -72,6 +72,19 @@ func TestExtractTags(t *testing.T) {
 	}
 }
 
+func TestLoadJournalsSkipsFoldersAndHiddenFiles(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "today.txt"), []byte("hi\n"), 0600)
+	os.WriteFile(filepath.Join(dir, ".DS_Store"), []byte{0, 0, 0, 1}, 0600)
+	os.Mkdir(filepath.Join(dir, "drafts"), 0755)
+
+	got, err := loadJournals(dir)
+
+	if err != nil || !slices.Equal(names(got), []string{"today.txt"}) {
+		t.Errorf("loadJournals = (%q, %v), want only today.txt", names(got), err)
+	}
+}
+
 func TestToRowsShowsPlaceholderForNoTags(t *testing.T) {
 	rows := toRows([]FileDetail{{Name: "today.txt", LastModified: "2024-05-17"}})
 
