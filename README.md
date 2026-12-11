@@ -38,6 +38,8 @@ The page is plain and quiet, styled like [donchuru.github.io](https://donchuru.g
 
 To open an existing journal in the browser without adding a new entry, select it in `ledgers` and press `tab`.
 
+<img width="1467" height="956" alt="image" src="https://github.com/user-attachments/assets/5797ab11-04f6-4661-b58c-79cf91802872" />
+
 ### Journal format
 Every journal starts with a header:
 ```
