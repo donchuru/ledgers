@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -77,7 +76,16 @@ func newModel(journals []FileDetail) model {
 
 func (m model) Init() tea.Cmd { return textinput.Blink }
 
+// editorClosedMsg arrives when $VISUAL or $EDITOR exits and gives the terminal back
+type editorClosedMsg struct{ err error }
+
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if msg, ok := msg.(editorClosedMsg); ok {
+		if msg.err != nil {
+			return m, tea.Printf("Error: %s", msg.err)
+		}
+		return m, nil
+	}
 	if msg, ok := msg.(tea.KeyMsg); ok {
 		switch msg.String() {
 		case "ctrl+c":
@@ -94,17 +102,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if row == nil { // nothing matches the search
 				return m, nil
 			}
-			exepath := "/usr/bin/open"
-			file := fmt.Sprintf(location+"/%s", row[1])
-			cmd := exec.Command(exepath, "-a", "TextEdit", file)
-			err := cmd.Start() // Non-blocking program run
-			if err != nil {
-				fmt.Printf("Error: %s\n", err)
-				return m, nil
+			cmd, custom := editorCommand(filepath.Join(location, row[1]))
+			if custom { // hand it the terminal until it exits
+				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return editorClosedMsg{err} })
 			}
-			return m, tea.Batch(
-				tea.Printf("Opening up '%s' in TextEdit...", row[1]),
-			)
+			if err := cmd.Start(); err != nil {
+				return m, tea.Printf("Error: %s", err)
+			}
+			return m, tea.Printf("Opening up '%s' in TextEdit...", row[1])
 		case "tab":
 			row := m.table.SelectedRow()
 			if row == nil {
@@ -155,7 +160,8 @@ Usage:
       -web                 write in a Chrome window
   ledgers config           set your name and journals folder
 
-With no title, write uses today's date.
+With no title, write uses today's date. Journals open in $VISUAL or
+$EDITOR if set, otherwise TextEdit.
 `
 
 func main() {

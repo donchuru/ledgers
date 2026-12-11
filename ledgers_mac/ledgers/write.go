@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -31,8 +30,13 @@ func write(args []string) error {
 		return nil
 	}
 
-	fmt.Println("Don't forget to save (Ctrl + S)")
-	return exec.Command("open", "-a", "TextEdit", file).Start()
+	cmd, custom := editorCommand(file)
+	if custom {
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		return cmd.Run()
+	}
+	fmt.Println("Don't forget to save (⌘S)")
+	return cmd.Start()
 }
 
 // removeFlag returns args without flag, and whether flag was there
