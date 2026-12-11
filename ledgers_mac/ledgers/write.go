@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,34 +8,36 @@ import (
 	"slices"
 	"strings"
 	"time"
-	// "sort"
 
 	"github.com/donchuru/ledgers/ledgers_mac/header"
 	"github.com/donchuru/ledgers/ledgers_mac/web"
 )
 
-var location string
-
-// error checker
-func check(e error) {
-	if e != nil {
-		panic(e)
+// write adds a dated entry to the journal named by args, creating it if
+// needed, and opens it for writing
+func write(args []string) error {
+	args, inBrowser := removeFlag(args, "-web")
+	entry := createLedgerEntry(args)
+	if err := entry.save(location); err != nil {
+		return fmt.Errorf("couldn't save journal: %w", err)
 	}
-}
+	file := filepath.Join(location, entry.filename)
 
-// helper functions
-func findIndex(slice []string, item string) int {
-	for i, s := range slice {
-		if s == item {
-			return i
+	if inBrowser {
+		if err := web.Open(file); err != nil {
+			return err
 		}
+		fmt.Printf("Opening up '%s' in Chrome...\n", entry.filename)
+		return nil
 	}
-	return -1
+
+	fmt.Println("Don't forget to save (Ctrl + S)")
+	return exec.Command("open", "-a", "TextEdit", file).Start()
 }
 
 // removeFlag returns args without flag, and whether flag was there
 func removeFlag(args []string, flag string) ([]string, bool) {
-	i := findIndex(args, flag)
+	i := slices.Index(args, flag)
 	if i == -1 {
 		return args, false
 	}
@@ -48,21 +49,21 @@ type LedgerEntry struct {
 	tags     []string
 }
 
+// createLedgerEntry reads a title and -t tags from args; no title means today's date
 func createLedgerEntry(args []string) LedgerEntry {
 	entry := LedgerEntry{}
 
 	// Check for -t flag and extract tags
-	tIndex := findIndex(args, "-t")
+	tIndex := slices.Index(args, "-t")
 	if tIndex != -1 && tIndex < len(args)-1 {
 		entry.tags = args[tIndex+1:]
 		args = args[:tIndex] // Remove -t and tags from args
 	}
 
-	// Set filename based on arguments
-	if len(args) <= 1 {
+	if len(args) == 0 {
 		entry.filename = time.Now().Format("2006-01-02") + ".txt"
 	} else {
-		entry.filename = strings.Join(args[1:], " ") + ".txt"
+		entry.filename = strings.Join(args, " ") + ".txt"
 	}
 
 	return entry
@@ -94,54 +95,4 @@ func (entry LedgerEntry) save(location string) error {
 
 	content := h.String() + body + time.Now().Format(header.StampLayout) + "\n\n"
 	return os.WriteFile(filepath, []byte(content), 0644)
-}
-
-func main() {
-	/* take in command line arguments
-	User inputs:
-		ledger -> make a new ledger named today's date
-		ledger "new Doc"  -> make a new ledger named new Doc
-		ledger "new Doc" -t life -> make a new ledger named new Doc with the life tag
-		ledger "new Doc" -web -> same, but write in Chrome instead of TextEdit
-	*/
-	web.ServeIfRequested()
-
-	// fetch location where all journals are stored
-	homeDir, err := os.UserHomeDir()
-	check(err)
-
-	// Define the configuration file path
-	configFilePath := filepath.Join(homeDir, ".ledgers_config", "init.txt")
-
-	f, _ := os.Open(configFilePath)
-	scanner := bufio.NewScanner(f)
-	scanner.Scan()
-	scanner.Scan()
-	location = scanner.Text()
-
-	args, inBrowser := removeFlag(os.Args, "-web")
-	entry := createLedgerEntry(args)
-	err = entry.save(location)
-	if err != nil {
-		fmt.Printf("Error saving ledger: %v\n", err)
-		return
-	}
-	file := filepath.Join(location, entry.filename)
-
-	if inBrowser {
-		if err := web.Open(file); err != nil {
-			fmt.Printf("Error: %s\n", err)
-			return
-		}
-		fmt.Printf("Opening up '%s' in Chrome...\n", entry.filename)
-		return
-	}
-
-	fmt.Println("Don't forget to save (Ctrl + S)")
-	cmd := exec.Command("open", "-a", "TextEdit", file)
-	err = cmd.Start()
-	if err != nil {
-		fmt.Printf("Error: %s\n", err)
-		return
-	}
 }
