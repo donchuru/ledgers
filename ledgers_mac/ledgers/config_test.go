@@ -36,6 +36,20 @@ func TestJournalsDirReadsSavedFolder(t *testing.T) {
 	}
 }
 
+func TestConfigureExpandsTildeAndCreatesFolder(t *testing.T) {
+	home := fakeHome(t)
+
+	err := configure(strings.NewReader("Ada\n~/my journals \n"))
+
+	want := filepath.Join(home, "my journals")
+	if dir, _ := journalsDir(); err != nil || dir != want {
+		t.Errorf("after configure, journalsDir() = %q (err %v), want %q", dir, err, want)
+	}
+	if info, err := os.Stat(want); err != nil || !info.IsDir() {
+		t.Errorf("journals folder %q wasn't created: %v", want, err)
+	}
+}
+
 func TestRunRejectsUnknownCommands(t *testing.T) {
 	fakeHome(t)
 

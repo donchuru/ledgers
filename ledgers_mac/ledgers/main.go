@@ -177,7 +177,7 @@ func run(args []string) error {
 		fmt.Print(usage)
 		return nil
 	case "config":
-		return configure()
+		return configure(os.Stdin)
 	case "", "-m", "write":
 	default:
 		return fmt.Errorf("unknown command %q\n\n%s", cmd, usage)

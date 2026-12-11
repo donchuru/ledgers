@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -36,9 +37,10 @@ func journalsDir() (string, error) {
 	return strings.TrimSpace(lines[1]), nil
 }
 
-// configure asks for your name and journals folder and saves them
-func configure() error {
-	scanner := bufio.NewScanner(os.Stdin)
+// configure asks for your name and journals folder, creates the folder and
+// saves both
+func configure(in io.Reader) error {
+	scanner := bufio.NewScanner(in)
 
 	fmt.Println("Prompt 1/2: Please enter your name: ")
 	scanner.Scan()
@@ -46,7 +48,18 @@ func configure() error {
 
 	fmt.Println("Prompt 2/2: Please enter where you'd like to store your journals (Paste with Command+V): ")
 	scanner.Scan()
-	dir := scanner.Text()
+	dir := strings.TrimSpace(scanner.Text())
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	if rest, ok := strings.CutPrefix(dir, "~/"); ok {
+		dir = filepath.Join(home, rest)
+	}
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
 
 	path, err := configPath()
 	if err != nil {
