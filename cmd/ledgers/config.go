@@ -46,7 +46,7 @@ func configure(in io.Reader) error {
 	scanner.Scan()
 	name := scanner.Text()
 
-	fmt.Println("Prompt 2/2: Please enter where you'd like to store your journals (Paste with Command+V): ")
+	fmt.Println("Prompt 2/2: Please enter where you'd like to store your journals (e.g. ~/journals): ")
 	scanner.Scan()
 	dir := strings.TrimSpace(scanner.Text())
 
