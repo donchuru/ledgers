@@ -102,7 +102,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if row == nil { // nothing matches the search
 				return m, nil
 			}
-			cmd, inTerminal := editorCommand(filepath.Join(location, row[1]))
+			cmd, inTerminal, err := editorCommand(filepath.Join(location, row[1]))
+			if err != nil {
+				return m, tea.Printf("Error: %s", err)
+			}
 			if inTerminal { // hand it the terminal until it exits
 				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return editorClosedMsg{err} })
 			}

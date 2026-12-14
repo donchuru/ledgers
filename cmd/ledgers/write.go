@@ -30,7 +30,10 @@ func write(args []string) error {
 		return nil
 	}
 
-	cmd, inTerminal := editorCommand(file)
+	cmd, inTerminal, err := editorCommand(file)
+	if err != nil {
+		return err
+	}
 	if inTerminal {
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		return cmd.Run()
