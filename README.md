@@ -49,7 +49,7 @@ Journals open in `$VISUAL` or `$EDITOR`. A terminal editor like vim takes over t
 ## Writing in the browser
 
 Add `-web` to write in a Chrome window instead, e.g. `ledgers write newDoc -web`.
-The page is plain and quiet, styled like [donchuru.github.io](https://donchuru.github.io/): the title, the date and tags, then the journal itself with your cursor at the end.
+The page is plain and quiet.
 
 - Everything you type autosaves a second after you pause, and `⌘S` saves right away. The note in the bottom-right corner says `saved`, or `not saved — retrying` in red if something's wrong.
 - Edit the tags under the title (comma-separated) and they're saved to the header.
