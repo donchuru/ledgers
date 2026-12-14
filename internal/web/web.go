@@ -23,7 +23,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/donchuru/ledgers/ledgers_mac/header"
+	"github.com/donchuru/ledgers/internal/header"
 )
 
 // serveEnv holds the journal a background copy of the program should serve

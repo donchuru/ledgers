@@ -14,8 +14,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/donchuru/ledgers/ledgers_mac/header"
-	"github.com/donchuru/ledgers/ledgers_mac/web"
+	"github.com/donchuru/ledgers/internal/header"
+	"github.com/donchuru/ledgers/internal/web"
 	"github.com/sahilm/fuzzy"
 )
 

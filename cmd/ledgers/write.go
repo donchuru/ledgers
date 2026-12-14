@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/donchuru/ledgers/ledgers_mac/header"
-	"github.com/donchuru/ledgers/ledgers_mac/web"
+	"github.com/donchuru/ledgers/internal/header"
+	"github.com/donchuru/ledgers/internal/web"
 )
 
 // write adds a dated entry to the journal named by args, creating it if

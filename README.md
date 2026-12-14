@@ -19,7 +19,7 @@ brew install donchuru/tap/ledgers
 Or with Go 1.24 or later:
 
 ```sh
-go install github.com/donchuru/ledgers/ledgers_mac/ledgers@latest
+go install github.com/donchuru/ledgers/cmd/ledgers@latest
 ```
 
 Then set your name and the folder your journals live in:
@@ -77,13 +77,13 @@ You can edit the header by hand (e.g. to add tags). Keep tags comma-separated.
 Journals created before headers existed can be converted once (back up your journals folder first):
 
 ```sh
-go run ./ledgers_mac/migrate_headers /path/to/your/journals
+go run ./cmd/migrate-headers /path/to/your/journals
 ```
 
 ## Development
 
 ```sh
-make build            # builds ledgers_mac/mac_dist/ledgers
+make build            # builds bin/ledgers
 go test ./...
 vhs demo/demo.tape    # re-records the demo GIF from the sample journals in demo/
 ```
