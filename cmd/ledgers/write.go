@@ -26,7 +26,7 @@ func write(args []string) error {
 		if err := web.Open(file); err != nil {
 			return err
 		}
-		fmt.Printf("Opening up '%s' in Chrome...\n", entry.filename)
+		fmt.Printf("Opening up '%s' in your browser...\n", entry.filename)
 		return nil
 	}
 

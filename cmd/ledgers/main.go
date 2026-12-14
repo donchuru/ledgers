@@ -118,7 +118,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if err := web.Open(filepath.Join(location, row[1])); err != nil {
 				return m, tea.Printf("Error: %s", err)
 			}
-			return m, tea.Printf("Opening up '%s' in Chrome...", row[1])
+			return m, tea.Printf("Opening up '%s' in your browser...", row[1])
 		}
 	}
 
@@ -141,7 +141,7 @@ func (m *model) applyFilter() {
 
 func (m model) View() string {
 	return baseStyle.Render(m.search.View()+"\n"+m.table.View()) + "\n" +
-		helpStyle.Render("↑/↓ move · enter open · tab open in chrome · esc clear/quit · ctrl+c quit") + "\n"
+		helpStyle.Render("↑/↓ move · enter open · tab open in browser · esc clear/quit · ctrl+c quit") + "\n"
 }
 
 type FileDetail struct {
@@ -157,7 +157,7 @@ Usage:
   ledgers -m               same, most recently modified first
   ledgers write [title]    add a dated entry, creating the journal if needed
       -t tag ...           tag it (put -t last; quote multi-word tags)
-      -web                 write in a Chrome window
+      -web                 write in a browser window
   ledgers config           set your name and journals folder
 
 With no title, write uses today's date. Journals open in $VISUAL or
