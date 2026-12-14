@@ -30,8 +30,8 @@ func write(args []string) error {
 		return nil
 	}
 
-	cmd, custom := editorCommand(file)
-	if custom {
+	cmd, inTerminal := editorCommand(file)
+	if inTerminal {
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		return cmd.Run()
 	}

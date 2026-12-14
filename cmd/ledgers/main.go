@@ -102,8 +102,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if row == nil { // nothing matches the search
 				return m, nil
 			}
-			cmd, custom := editorCommand(filepath.Join(location, row[1]))
-			if custom { // hand it the terminal until it exits
+			cmd, inTerminal := editorCommand(filepath.Join(location, row[1]))
+			if inTerminal { // hand it the terminal until it exits
 				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return editorClosedMsg{err} })
 			}
 			if err := cmd.Start(); err != nil {
@@ -161,7 +161,7 @@ Usage:
   ledgers config           set your name and journals folder
 
 With no title, write uses today's date. Journals open in $VISUAL or
-$EDITOR if set, otherwise TextEdit.
+$EDITOR if set, otherwise TextEdit on macOS and nano (or vi) elsewhere.
 `
 
 func main() {

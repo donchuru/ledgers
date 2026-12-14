@@ -12,13 +12,13 @@ func TestEditorOpensPathWithSpacesAsOneFile(t *testing.T) {
 	t.Setenv("EDITOR", "touch") // a stand-in editor that leaves a trace
 	path := filepath.Join(t.TempDir(), "on going back to work")
 
-	cmd, custom := editorCommand(path)
+	cmd, inTerminal := editorCommand(path)
 	if err := cmd.Run(); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := os.Stat(path); !custom || err != nil {
-		t.Errorf("custom = %v, stat = %v; want $EDITOR to have opened %q", custom, err, path)
+	if _, err := os.Stat(path); !inTerminal || err != nil {
+		t.Errorf("inTerminal = %v, stat = %v; want $EDITOR to have opened %q", inTerminal, err, path)
 	}
 }
 
@@ -48,13 +48,55 @@ func TestVisualWinsOverEditor(t *testing.T) {
 	}
 }
 
-func TestNoEditorSetFallsBackToTextEdit(t *testing.T) {
+func TestNoEditorSetOnMacUsesTextEdit(t *testing.T) {
 	t.Setenv("VISUAL", "")
 	t.Setenv("EDITOR", "")
 
-	cmd, custom := editorCommand("/j/today.txt")
+	cmd, inTerminal := editorFor("darwin", "/j/today.txt")
 
-	if want := []string{"open", "-a", "TextEdit", "/j/today.txt"}; custom || !slices.Equal(cmd.Args, want) {
-		t.Errorf("got (%q, custom %v), want %q", cmd.Args, custom, want)
+	if want := []string{"open", "-a", "TextEdit", "/j/today.txt"}; inTerminal || !slices.Equal(cmd.Args, want) {
+		t.Errorf("got (%q, inTerminal %v), want %q", cmd.Args, inTerminal, want)
+	}
+}
+
+// fakeEditors puts stand-in editors on PATH that write the file they were
+// given to opened.txt, and returns the folder they're in
+func fakeEditors(t *testing.T, names ...string) string {
+	t.Setenv("VISUAL", "")
+	t.Setenv("EDITOR", "")
+	dir := t.TempDir()
+	for _, name := range names {
+		script := "#!/bin/sh\nprintf '" + name + " %s' \"$1\" > \"" + filepath.Join(dir, "opened.txt") + "\"\n"
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+	return dir
+}
+
+func TestNoEditorSetOnLinux(t *testing.T) {
+	tests := []struct {
+		name      string
+		installed []string
+		want      string
+	}{
+		{"prefers nano", []string{"nano", "vi"}, "nano /j/today.txt"},
+		{"falls back to vi without nano", []string{"vi"}, "vi /j/today.txt"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := fakeEditors(t, tt.installed...)
+
+			cmd, inTerminal := editorFor("linux", "/j/today.txt")
+			if err := cmd.Run(); err != nil {
+				t.Fatal(err)
+			}
+
+			got, _ := os.ReadFile(filepath.Join(dir, "opened.txt"))
+			if !inTerminal || string(got) != tt.want {
+				t.Errorf("opened %q (inTerminal %v), want %q in the terminal", got, inTerminal, tt.want)
+			}
+		})
 	}
 }
