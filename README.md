@@ -4,7 +4,7 @@ Plain-text journals you write and search from the terminal, on macOS.
 
 ![Searching journals, editing one in vim, and starting a new one](demo/demo.gif)
 
-Each journal is a `.txt` file in a folder you choose, with a short header for its title, creation date and tags. `ledgers` lists them; type a few letters to fuzzy-search titles and tags, then press enter to write in your own editor.
+Each journal is a `.txt` file in a folder you choose, with a short header for its title, creation date and tags. `ledgers` lists them; type a few letters to fuzzy-search titles and tags, then press `Return` to write in your own editor.
 
 *"ledgers" === "journals". I may use them interchangeably.*
 
