@@ -14,8 +14,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/donchuru/ledgers/ledgers_mac/header"
-	"github.com/donchuru/ledgers/ledgers_mac/web"
+	"github.com/donchuru/ledgers/internal/header"
+	"github.com/donchuru/ledgers/internal/web"
 	"github.com/sahilm/fuzzy"
 )
 
@@ -102,8 +102,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if row == nil { // nothing matches the search
 				return m, nil
 			}
-			cmd, custom := editorCommand(filepath.Join(location, row[1]))
-			if custom { // hand it the terminal until it exits
+			cmd, inTerminal, err := editorCommand(filepath.Join(location, row[1]))
+			if err != nil {
+				return m, tea.Printf("Error: %s", err)
+			}
+			if inTerminal { // hand it the terminal until it exits
 				return m, tea.ExecProcess(cmd, func(err error) tea.Msg { return editorClosedMsg{err} })
 			}
 			if err := cmd.Start(); err != nil {
@@ -118,7 +121,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if err := web.Open(filepath.Join(location, row[1])); err != nil {
 				return m, tea.Printf("Error: %s", err)
 			}
-			return m, tea.Printf("Opening up '%s' in Chrome...", row[1])
+			return m, tea.Printf("Opening up '%s' in your browser...", row[1])
 		}
 	}
 
@@ -141,7 +144,7 @@ func (m *model) applyFilter() {
 
 func (m model) View() string {
 	return baseStyle.Render(m.search.View()+"\n"+m.table.View()) + "\n" +
-		helpStyle.Render("↑/↓ move · enter open · tab open in chrome · esc clear/quit · ctrl+c quit") + "\n"
+		helpStyle.Render("↑/↓ move · enter open · tab open in browser · esc clear/quit · ctrl+c quit") + "\n"
 }
 
 type FileDetail struct {
@@ -157,11 +160,11 @@ Usage:
   ledgers -m               same, most recently modified first
   ledgers write [title]    add a dated entry, creating the journal if needed
       -t tag ...           tag it (put -t last; quote multi-word tags)
-      -web                 write in a Chrome window
+      -web                 write in a browser window
   ledgers config           set your name and journals folder
 
 With no title, write uses today's date. Journals open in $VISUAL or
-$EDITOR if set, otherwise TextEdit.
+$EDITOR if set, otherwise TextEdit on macOS and nano (or vi) elsewhere.
 `
 
 func main() {

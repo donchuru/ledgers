@@ -2,7 +2,7 @@
 // moving old-style "tags: ..." lines into it. Last-modified times are kept so
 // `ledgers -m` sorting is unaffected. Safe to rerun.
 //
-//	go run ./ledgers_mac/migrate_headers /path/to/journals
+//	go run ./cmd/migrate-headers /path/to/journals
 package main
 
 import (
@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/donchuru/ledgers/ledgers_mac/header"
+	"github.com/donchuru/ledgers/internal/header"
 )
 
 func main() {

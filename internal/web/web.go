@@ -1,4 +1,4 @@
-// Package web opens a journal in a Chrome window for reading and writing.
+// Package web opens a journal in a browser window for reading and writing.
 //
 // The page is served by a copy of the running program started in the
 // background, so the terminal (or the ledgers TUI) is free while you write.
@@ -18,19 +18,20 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
-	"github.com/donchuru/ledgers/ledgers_mac/header"
+	"github.com/donchuru/ledgers/internal/header"
 )
 
 // serveEnv holds the journal a background copy of the program should serve
 const serveEnv = "LEDGERS_WEB_JOURNAL"
 
 const (
-	connectTimeout = 30 * time.Second // how long Chrome gets to load the page
+	connectTimeout = 30 * time.Second // how long the browser gets to load the page
 	closeGrace     = 3 * time.Second  // how long the page can be gone before exiting, so reloads survive
 	maxSaveSize    = 10 << 20
 )
@@ -40,8 +41,14 @@ var pageHTML string
 
 var page = template.Must(template.New("page").Parse(pageHTML))
 
-// Open opens the journal at path in a Chrome window
+// Open opens the journal at path in a browser window
 func Open(path string) error {
+	if runtime.GOOS != "darwin" {
+		// fail here, where you'll see it, not in the background copy
+		if _, err := linuxBrowser(""); err != nil {
+			return err
+		}
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -84,10 +91,8 @@ func serve(path string) error {
 	go srv.Serve(ln)
 
 	url := fmt.Sprintf("http://%s/%s/", ln.Addr(), token)
-	if err := exec.Command("open", "-na", "Google Chrome", "--args", "--app="+url).Run(); err != nil {
-		if err := exec.Command("open", url).Run(); err != nil {
-			return err
-		}
+	if err := openBrowser(runtime.GOOS, url); err != nil {
+		return err
 	}
 
 	j.waitUntilClosed()

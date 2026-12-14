@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/donchuru/ledgers/ledgers_mac/header"
-	"github.com/donchuru/ledgers/ledgers_mac/web"
+	"github.com/donchuru/ledgers/internal/header"
+	"github.com/donchuru/ledgers/internal/web"
 )
 
 // write adds a dated entry to the journal named by args, creating it if
@@ -26,12 +26,15 @@ func write(args []string) error {
 		if err := web.Open(file); err != nil {
 			return err
 		}
-		fmt.Printf("Opening up '%s' in Chrome...\n", entry.filename)
+		fmt.Printf("Opening up '%s' in your browser...\n", entry.filename)
 		return nil
 	}
 
-	cmd, custom := editorCommand(file)
-	if custom {
+	cmd, inTerminal, err := editorCommand(file)
+	if err != nil {
+		return err
+	}
+	if inTerminal {
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		return cmd.Run()
 	}

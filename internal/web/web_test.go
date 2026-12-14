@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/donchuru/ledgers/ledgers_mac/header"
+	"github.com/donchuru/ledgers/internal/header"
 )
 
 const token = "secret"

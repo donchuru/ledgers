@@ -1,0 +1,42 @@
+# Attaches Linux binaries to each GitHub release, for people without Go or
+# Homebrew. macOS installs go through Homebrew instead.
+name: Release binaries
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach binaries to, e.g. v1.1.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      - name: Build
+        run: |
+          mkdir dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o ledgers ./cmd/ledgers
+            tar -czf "dist/ledgers_linux_${arch}.tar.gz" ledgers README.md LICENSE
+          done
+          (cd dist && sha256sum ./*.tar.gz > checksums.txt)
+
+      - name: Attach to the release
+        run: gh release upload "$TAG" dist/* --clobber

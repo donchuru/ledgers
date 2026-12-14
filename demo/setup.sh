@@ -7,7 +7,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 home=$(mktemp -d)
 mkdir -p "$home/bin" "$home/.ledgers_config"
-go build -C "$repo" -o "$home/bin/ledgers" ./ledgers_mac/ledgers
+go build -C "$repo" -o "$home/bin/ledgers" ./cmd/ledgers
 cp -R "$repo/demo/journals" "$home/journals"
 printf 'Demo\n%s\n' "$home/journals" > "$home/.ledgers_config/init.txt"
 
